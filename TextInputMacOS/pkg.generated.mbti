@@ -1,0 +1,39 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "saiashirwad/text-input/TextInputMacOS"
+
+import {
+  "opraying/objc2/AppKit",
+  "saiashirwad/text-input/TextInput",
+}
+
+// Values
+pub fn injector(focus? : &@TextInput.FocusContext, timing? : @TextInput.Timing) -> @TextInput.Injector
+
+// Errors
+
+// Types and methods
+pub struct MacClipboard {
+  // private fields
+}
+pub fn MacClipboard::new(board? : @AppKit.NSPasteboard) -> Self
+pub impl @TextInput.Clipboard for MacClipboard
+
+pub struct MacFocus {
+  // private fields
+}
+pub fn MacFocus::new(types_anywhere? : Array[String]) -> Self
+pub impl @TextInput.FocusContext for MacFocus
+
+pub(all) struct MacKeys {
+}
+pub impl @TextInput.Keys for MacKeys
+
+pub struct MainLoop {
+  // private fields
+}
+pub fn MainLoop::new() -> Self
+pub impl @TextInput.Clock for MainLoop
+
+// Type aliases
+
+// Traits

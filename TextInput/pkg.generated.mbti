@@ -1,0 +1,144 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "saiashirwad/text-input/TextInput"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Caret {
+  start : Int32
+  length : Int32
+  total : Int32
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Contents {
+  Untouched
+  Restored(lost~ : Array[String])
+  Newer
+  Lost
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Copied {
+  Text(String, Contents)
+  NoText(Contents)
+  TimedOut
+  NotCopied(Refusal, Contents)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Direct {
+  Refused
+  Sent
+}
+
+pub(all) struct Focus {
+  target : Target
+  kind : Kind
+  text : &FieldText?
+}
+
+pub struct Injector {
+  // private fields
+}
+pub fn Injector::copy_selection(Self, (Copied) -> Unit) -> Unit
+pub fn Injector::insert(Self, String, into? : Target, (Outcome) -> Unit) -> Unit
+pub fn Injector::new(focus~ : &FocusContext, clipboard~ : &Clipboard, keys~ : &Keys, clock~ : &Clock, timing? : Timing) -> Self
+pub fn Injector::write(Self, String, on_done? : (Bool) -> Unit) -> Unit
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Kind {
+  Editable
+  Secure
+  NotEditable
+  NoAccess
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Outcome {
+  Inserted(Route, Contents)
+  Unverified(Route, Contents)
+  NotSent(Refusal, Contents)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Refusal {
+  Empty
+  NoAccess
+  NoTextField
+  SecureField
+  FocusChanged
+  ModifiersHeld
+  ClipboardUnreadable
+  ClipboardBusy
+  KeysRejected
+  Busy
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Route {
+  Direct
+  Paste
+}
+
+pub(all) struct Saved {
+  lost : Array[String]
+  restore : () -> Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Target {
+  pid : Int32
+  field : Int32?
+}
+pub fn Target::any_field(Self) -> Self
+pub fn Target::holds(Self, Self) -> Bool
+
+pub(all) struct Timing {
+  poll : Double
+  modifiers : Double
+  confirm : Double
+  confirm_poll : Double
+  copy : Double
+  copy_quiet : Double
+}
+pub fn Timing::default() -> Self
+
+// Type aliases
+
+// Traits
+pub(open) trait Clipboard {
+  fn revision(Self) -> Int64
+  fn save(Self) -> Saved?
+  fn lend(Self, String) -> Bool
+  fn write(Self, String) -> Bool
+  fn read(Self) -> String?
+}
+
+pub(open) trait Clock {
+  fn now(Self) -> Double
+  fn after(Self, Double, () -> Unit) -> Unit
+}
+
+pub(open) trait FieldText {
+  fn caret(Self) -> Caret?
+  fn read(Self, start~ : Int32, length~ : Int32) -> String?
+  fn insert(Self, String) -> Direct
+}
+
+pub(open) trait FocusContext {
+  fn focus(Self) -> Focus
+}
+
+pub(open) trait Keys {
+  fn modifiers_held(Self) -> Bool
+  fn copy(Self) -> Bool
+  fn paste(Self) -> Bool
+}
