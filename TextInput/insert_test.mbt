@@ -338,3 +338,73 @@ test "whatever happens on the way, the report is true" {
     }
   }
 }
+
+///|
+test "a prepared Paste action uses the temporary clipboard exactly once" {
+  let d = desk(field())
+  let out = []
+  let calls = []
+  d
+  .injector()
+  .insert(
+    "from menu",
+    prepare_paste=pid => {
+      Some(fn() {
+        calls.push(pid)
+        d.field.replace(d.plain().unwrap())
+        true
+      })
+    },
+    o => out.push(o),
+  )
+  d.run()
+  assert_eq(calls, [d.pid])
+  assert_eq(d.pastes, 0)
+  assert_eq(d.field.text, "from menu")
+  assert_eq(d.board, mixed)
+  assert_eq(out, [Inserted(Paste, restored())])
+}
+
+///|
+test "a prepared Paste command is never followed by a key, even on timeout" {
+  let d = desk(field())
+  let out = []
+  d
+  .injector()
+  .insert("once", prepare_paste=_ => Some(() => true), o => out.push(o))
+  d.run()
+  assert_eq(out, [Unverified(Paste, restored())])
+  assert_eq(d.pastes, 0)
+  assert_eq(d.board, mixed)
+}
+
+///|
+test "changing fields during menu resolution cancels even an app-wide target" {
+  let d = desk(field())
+  let out = []
+  d
+  .injector()
+  .insert(
+    "private",
+    into={ pid: d.pid, field: None, },
+    prepare_paste=_ => {
+      d.field = field(id=Some(2))
+      Some(fn() { abort("wrong target") })
+    },
+    o => out.push(o),
+  )
+  d.run()
+  assert_eq(out, [NotSent(FocusChanged, restored())])
+  assert_eq(d.pastes, 0)
+  assert_eq(d.board, mixed)
+}
+
+///|
+test "a missing Paste command falls back to one key" {
+  let d = desk(field())
+  let out = []
+  d.injector().insert("once", prepare_paste=_ => None, o => out.push(o))
+  d.run()
+  assert_eq(out, [Inserted(Paste, restored())])
+  assert_eq(d.pastes, 1)
+}

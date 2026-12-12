@@ -79,3 +79,10 @@ test "insert into another process" {
   assert_eq(board.text(), Some("old"))
   board.release_globally()
 }
+
+///|
+test "resolve Paste without pressing it" {
+  if @env.get_env_var("TEXT_INPUT_READONLY_MENU_PID") is Some(pid) {
+    assert_true(paste_menu_command(@string.parse_int(pid)) is Some(_))
+  }
+}

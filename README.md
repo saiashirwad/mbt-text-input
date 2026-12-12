@@ -95,3 +95,7 @@ The tests use fakes and private pasteboards. They never touch your clipboard, ke
 - `TextInputMacOS/testdata/field.m` is an offscreen helper app for testing Accessibility across processes. Start it, then run the tests with `TEXT_INPUT_FIELD=view:<pid>`. The terminal needs Accessibility access.
 
 Extracted from [Sendpoint](https://github.com/saiashirwad/sendpoint). [MIT](LICENSE).
+
+### Native Paste command
+
+For apps that ignore synthetic shortcuts, pass `prepare_paste=@TextInputMacOS.paste_menu_command` to `Injector::insert`. This looks up the enabled English Edit → Paste command with plain ⌘V before borrowing the clipboard. A missing command falls back to the keyboard. Once the command is attempted, the injector never sends a second paste. The existing focus, clipboard, and confirmation checks still apply.

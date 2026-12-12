@@ -9,6 +9,8 @@ import {
 // Values
 pub fn injector(focus? : &@TextInput.FocusContext, timing? : @TextInput.Timing) -> @TextInput.Injector
 
+pub fn paste_menu_command(Int32) -> (() -> Bool)?
+
 // Errors
 
 // Types and methods

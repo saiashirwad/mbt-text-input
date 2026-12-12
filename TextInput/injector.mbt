@@ -50,10 +50,14 @@ fn Injector::finish(self : Injector, report : () -> Unit) -> Unit {
 /// The text goes into `into`, or the field that has focus now. If something
 /// else has focus by the time it can be sent, nothing is. Nothing is ever sent
 /// twice: a text that can't be confirmed is reported as `Unverified`.
+/// An optional prepare_paste resolves a command for the target process.
+/// Return None to use the keyboard, or a function that dispatches the
+/// command exactly once. Return false only if definitely refused.
 pub fn Injector::insert(
   self : Injector,
   text : String,
   into? : Target,
+  prepare_paste? : (Int32) -> (() -> Bool)?,
   on_done : (Outcome) -> Unit,
 ) -> Unit {
   let target = into.unwrap_or_else(() => self.focus.focus().target)
@@ -61,7 +65,7 @@ pub fn Injector::insert(
   self.run(() => {
     let deadline = self.clock.now() + self.timing.modifiers
     self.clock.after(self.timing.poll, () => {
-      self.when_released(deadline, text, target, done)
+      self.when_released(deadline, text, target, prepare_paste, done)
     })
   })
 }
@@ -72,17 +76,18 @@ fn Injector::when_released(
   deadline : Double,
   text : String,
   target : Target,
+  prepare_paste : ((Int32) -> (() -> Bool)?)?,
   done : (Outcome) -> Unit,
 ) -> Unit {
   if text.is_empty() {
     done(NotSent(Empty, Untouched))
   } else if !self.keys.modifiers_held() {
-    self.send(text, target, done)
+    self.send(text, target, prepare_paste, done)
   } else if self.clock.now() >= deadline {
     done(NotSent(ModifiersHeld, Untouched))
   } else {
     self.clock.after(self.timing.poll, () => {
-      self.when_released(deadline, text, target, done)
+      self.when_released(deadline, text, target, prepare_paste, done)
     })
   }
 }
@@ -108,6 +113,7 @@ fn Injector::send(
   self : Injector,
   text : String,
   target : Target,
+  prepare_paste : ((Int32) -> (() -> Bool)?)?,
   done : (Outcome) -> Unit,
 ) -> Unit {
   let focus = match self.accepting(target) {
@@ -124,19 +130,24 @@ fn Injector::send(
   if focus.text is Some(field) && field.insert(text) is Sent {
     return self.confirm(landed, Direct, () => Untouched, done)
   }
+  // Resolve the command before borrowing the clipboard. Recheck focus
+  // afterwards, and never send a shortcut after attempting the command.
+  let command = prepare_paste.bind(resolve => resolve(target.pid))
+  let paste = command.unwrap_or_else(() => () => self.keys.paste())
   let (saved, revision) = match self.lend(text) {
     Ok(lent) => lent
     Err((why, contents)) => return done(NotSent(why, contents))
   }
   let give_back = () => self.give_back(saved, revision)
   // Reading a large clipboard takes time, so look again right before the key.
+  let pinned = if focus.target.field is Some(_) { focus.target } else { target }
   let refusal : Refusal? = if self.keys.modifiers_held() {
     Some(ModifiersHeld)
   } else {
-    match self.accepting(target) {
+    match self.accepting(pinned) {
       Err(why) => Some(why)
       Ok(_) if self.clipboard.revision() != revision => Some(ClipboardBusy)
-      Ok(_) if !self.keys.paste() => Some(KeysRejected)
+      Ok(_) if !paste() => Some(KeysRejected)
       Ok(_) => None
     }
   }
