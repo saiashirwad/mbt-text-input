@@ -10,39 +10,11 @@ let key_c : UInt16 = 8
 let key_v : UInt16 = 9
 
 ///|
-/// Press and release `key` with ⌘ alone. Both events are made before either is
-/// posted, so `false` means nothing was sent.
 fn command(key : UInt16) -> Bool {
-  try {
-    let source = @CoreGraphics.cg_event_source_create(
-      @CoreGraphics.CGEventSourceStateID::combined_session_state(),
-    )
-    let event = fn(down : Bool) raise {
-      @CoreGraphics.cg_event_create_keyboard_event(
-        source.map(s => s.raw()),
-        key,
-        down,
-      )
-    }
-    guard (event(true), event(false)) is (Some(down), Some(up)) else {
-      return false
-    }
-    for e in [down, up] {
-      @CoreGraphics.cg_event_set_flags(
-        Some(e.raw()),
-        @CoreGraphics.CGEventFlags::mask_command(),
-      )
-    }
-    for e in [down, up] {
-      @CoreGraphics.cg_event_post(
-        @CoreGraphics.CGEventTapLocation::annotated_session_event_tap(),
-        Some(e.raw()),
-      )
-    }
-    true
-  } catch {
-    _ => false
-  }
+  @CoreGraphics.cg_post_key_combo(
+    key,
+    @CoreGraphics.CGEventFlags::mask_command(),
+  )
 }
 
 ///|

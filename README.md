@@ -39,6 +39,10 @@ Text is sent at most once. A failed check never leads to a second attempt, and a
 
 Each outcome also says what the clipboard holds: `Untouched`, `Restored`, `Newer` (someone else wrote to it, and theirs was kept) or `Lost`. Every item returns in every format that could be read, and `Restored` names any that couldn't. A clipboard that can't be read at all is never replaced. The text is marked `org.nspasteboard.TransientType` while it is there and isn't shared with other devices.
 
+### Plain clipboard paste
+
+Use `injector.paste(text, report)` to send ordinary clipboard text with ⌘V in every editor. It waits a 10 ms tick before posting and restores the previous clipboard after 180 ms unless another copy took its place. It skips direct field insertion and readback, so successful dispatch reports `Unverified(Paste, ...)`. Ordinary text may be visible to clipboard managers and Universal Clipboard. Use `insert` for transient clipboard markers and readback.
+
 ### Why only AppKit text views are written to directly
 
 Setting `AXSelectedText` in an `NSTextView` works like typing: undo takes it back out. The tests check this. Other toolkits may ignore the request, or apply it without undo, so they get ⌘V.
@@ -95,7 +99,3 @@ The tests use fakes and private pasteboards. They never touch your clipboard, ke
 - `TextInputMacOS/testdata/field.m` is an offscreen helper app for testing Accessibility across processes. Start it, then run the tests with `TEXT_INPUT_FIELD=view:<pid>`. The terminal needs Accessibility access.
 
 Extracted from [Sendpoint](https://github.com/saiashirwad/sendpoint). [MIT](LICENSE).
-
-### Native Paste command
-
-For apps that ignore synthetic shortcuts, pass `prepare_paste=@TextInputMacOS.paste_menu_command` to `Injector::insert`. This looks up the enabled English Edit → Paste command with plain ⌘V before borrowing the clipboard. A missing command falls back to the keyboard. Once the command is attempted, the injector never sends a second paste. The existing focus, clipboard, and confirmation checks still apply.

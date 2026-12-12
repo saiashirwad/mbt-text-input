@@ -49,8 +49,9 @@ pub struct Injector {
   // private fields
 }
 pub fn Injector::copy_selection(Self, (Copied) -> Unit) -> Unit
-pub fn Injector::insert(Self, String, into? : Target, prepare_paste? : (Int32) -> (() -> Bool)?, (Outcome) -> Unit) -> Unit
+pub fn Injector::insert(Self, String, into? : Target, (Outcome) -> Unit) -> Unit
 pub fn Injector::new(focus~ : &FocusContext, clipboard~ : &Clipboard, keys~ : &Keys, clock~ : &Clock, timing? : Timing) -> Self
+pub fn Injector::paste(Self, String, into? : Target, (Outcome) -> Unit) -> Unit
 pub fn Injector::write(Self, String, on_done? : (Bool) -> Unit) -> Unit
 
 #derive(Eq, @debug.Debug)

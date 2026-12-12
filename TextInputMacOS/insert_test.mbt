@@ -58,6 +58,38 @@ test "an insert runs on the main loop and gives the clipboard back" {
 }
 
 ///|
+test "plain paste stages ordinary text on a private pasteboard and restores it" {
+  let board = @AppKit.NSPasteboard::pasteboard_with_unique_name()
+  ignore(board.set_text("old"))
+  let desk : Desk = { board, field: "", }
+  let injector = @TextInput.Injector::new(
+    focus=desk,
+    keys=desk,
+    clipboard=@TextInputMacOS.MacClipboard::new(board~),
+    clock=@TextInputMacOS.MainLoop::new(),
+    timing={ ..@TextInput.Timing::default(), confirm: 0.05, },
+  )
+  let out : Array[@TextInput.Outcome] = []
+  injector.paste("a", o => out.push(o))
+  assert_eq(board.text(), Some("a"))
+
+  injector.paste("b", o => out.push(o))
+  assert_eq(out, [])
+  for _ in 0..<100 {
+    if out.length() == 2 {
+      break
+    }
+    @Foundation.NSRunLoop::main_run_loop().run_until_date(
+      @Foundation.NSDate::date_with_time_interval_since_now(0.02),
+    )
+  }
+  let sent : @TextInput.Outcome = Unverified(Paste, Restored(lost=[]))
+  assert_eq(out, [sent, sent])
+  assert_eq((desk.field, board.text()), ("ab", Some("old")))
+  board.release_globally()
+}
+
+///|
 /// Why `AXSelectedText` is trusted in AppKit text views: it replaces the
 /// selection, leaves the caret behind it, and undo takes it back out.
 test "an offscreen text view undoes an accessibility insert" {
